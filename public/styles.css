@@ -385,8 +385,9 @@ button {
   transition: transform 0.15s ease, border-color 0.15s ease;
 }
 .lesson:hover { transform: translateY(-2px); border-color: rgba(14, 116, 144, 0.5); }
-.lesson-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-.lesson-title { font-weight: 700; font-size: 15px; }
+.lesson-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.lesson-head > div:first-child { flex: 1 1 auto; min-width: 0; }
+.lesson-title { font-weight: 700; font-size: 15px; overflow-wrap: break-word; }
 .lesson-kind { font-size: 11px; color: var(--cyan); font-weight: 700; }
 .lesson-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
 .lesson .bar { height: 10px; }
@@ -398,8 +399,9 @@ button {
 }
 .lesson-meta b { color: var(--text); }
 
-.lesson-mods { display: flex; gap: 8px; }
-.lesson-mods button { flex: 1; }
+.lesson-mods { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; flex-shrink: 0; }
+.lesson-mods button { white-space: nowrap; }
+.lesson-mods .mini { white-space: nowrap; }
 .mini.ext {
   display: inline-flex;
   align-items: center;
@@ -415,6 +417,7 @@ button {
 .link-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
 .link-card {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
@@ -425,15 +428,14 @@ button {
   transition: transform 0.15s ease, border-color 0.15s ease;
 }
 .link-card:hover { transform: translateY(-1px); border-color: rgba(219, 39, 119, 0.45); }
-.link-info { min-width: 0; flex: 1; }
+.link-info { min-width: 0; flex: 1 1 auto; }
 .link-url {
   font-size: 12px;
   color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
+  word-break: break-all;
 }
-.link-card .lesson-mods { flex: 0 0 auto; }
+.link-card .lesson-mods { flex: 0 0 auto; margin-left: auto; }
 
 /* ---------- stats ---------- */
 .chart {
@@ -584,9 +586,29 @@ input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.4); }
   .tabs { order: 3; width: 100%; justify-content: space-between; margin: 4px 0 0; }
   .tab { flex: 1; }
   .hero { flex-direction: column; text-align: center; }
+  .hero-stats { flex-wrap: wrap; justify-content: center; }
   .todo { flex-wrap: wrap; }
-  .todo-progress { width: 100%; }
+  .todo-row { flex-wrap: wrap; }
+  .todo-body { flex: 1 1 auto; min-width: 0; }
+  .todo-title { overflow-wrap: break-word; }
+  .todo-progress { width: 100%; flex-basis: 100%; }
+  .todo-actions { margin-left: auto; flex-wrap: wrap; }
+  .lesson-list { grid-template-columns: 1fr; }
+  .link-list { grid-template-columns: 1fr; }
+  .lesson-mods { width: 100%; justify-content: flex-end; }
+  .sub { flex-wrap: wrap; }
+  .sub-title { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
+  .sub-add { flex-wrap: wrap; }
   .player-dock { right: 10px; left: 10px; bottom: 10px; width: auto; }
   .dock-title span { max-width: 200px; }
-  .lesson-list { grid-template-columns: 1fr; }
+  #toasts { right: 10px; left: 10px; max-width: none; }
+  .panel-head { flex-wrap: wrap; }
+  .cat-row { flex-wrap: wrap; }
+  .cat-name { width: 100%; }
+  .cat-count { width: auto; margin-left: auto; }
+}
+
+@media (max-width: 420px) {
+  .lesson-mods { justify-content: flex-start; }
+  .lesson-mods .mini { flex: 1 1 auto; }
 }
