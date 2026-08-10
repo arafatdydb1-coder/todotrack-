@@ -1,0 +1,16 @@
+{
+  "name": "TodoTrack",
+  "short_name": "TodoTrack",
+  "description": "Personal learning progress tracker",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1020",
+  "theme_color": "#0b1020",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%237c5cff' d='M24 3l5 10 11 2-8 8 2 11-10-6-10 6 2-11-8-8 11-2z'/%3E%3C/svg%3E",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
