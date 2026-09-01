@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const state = { todos: [], lessons: [], links: [], notified: {}, catColors: {} };
+  const state = { todos: [], lessons: [], links: [], semesterCourses: [], semesterEntries: [], notified: {}, catColors: {} };
 
   const api = {
     async req(method, p, body) {
@@ -739,6 +739,311 @@
     renderLinks();
   });
 
+  // ====================== SEMESTER ======================
+  const openSemesterCourses = new Set();
+  const openSemesterWeeks = new Set(); // key = courseId + ':' + week
+  let editingCourseId = null;
+  let editingEntryId = null;
+  let entryCourseId = null;
+  let entryPresetWeek = null;
+  let entryPresetDay = null;
+
+  function semesterStats() {
+    const totalEntries = state.semesterEntries.length;
+    const weeks = new Set(state.semesterEntries.filter((e)=>e.week!=null && e.day!=null).map((e) => e.courseId + ':' + e.week));
+    $id('#sem-courses').textContent = state.semesterCourses.length;
+    $id('#sem-entries').textContent = totalEntries;
+    $id('#sem-weeks').textContent = weeks.size;
+    $id('#sem-line').textContent = state.semesterCourses.length
+      ? totalEntries + ' notes across ' + weeks.size + ' weeks — keep it up!'
+      : '14 weeks — track what you learn every day.';
+  }
+
+  function entriesFor(courseId, week, day) {
+    return state.semesterEntries.filter((e) => e.courseId === courseId && e.week === week && (day == null ? e.day == null : e.day === day));
+  }
+  function countForWeek(courseId, week) {
+    return state.semesterEntries.filter((e) => e.courseId === courseId && e.week === week && e.day != null).length;
+  }
+  function generalEntriesForCourse(courseId) {
+    return state.semesterEntries.filter((e) => e.courseId === courseId && e.type === 'general');
+  }
+
+  function renderSemester() {
+    semesterStats();
+    const list = $id('#semester-list');
+    const empty = $id('#semester-empty');
+    list.innerHTML = '';
+    if (state.semesterCourses.length === 0) { empty.classList.remove('hidden'); return; }
+    empty.classList.add('hidden');
+    const sorted = [...state.semesterCourses].sort((a,b) => new Date(b.createdAt)-new Date(a.createdAt));
+    for (const course of sorted) {
+      const total = state.semesterEntries.filter((e) => e.courseId === course.id).length;
+      const weekEntries = state.semesterEntries.filter((e)=>e.courseId===course.id && e.week!=null && e.day!=null);
+      const weeksCovered = new Set(weekEntries.map((e)=>e.week)).size;
+      const generalCount = generalEntriesForCourse(course.id).length;
+      const isOpen = openSemesterCourses.has(course.id);
+      const card = document.createElement('div');
+      card.className = 'semester-course';
+      card.innerHTML =
+        '<div class="sem-head">' +
+          '<div class="sem-info">' +
+            '<div class="sem-title"></div>' +
+            '<div class="sem-meta"></div>' +
+            '<div class="sem-progress"><div class="bar"><div class="fill" style="width:' + Math.min(100, Math.round((weeksCovered/14)*100)) + '%"></div></div><span>' + weeksCovered + '/14 weeks · ' + total + ' entries' + (generalCount ? ' · ' + generalCount + ' general' : '') + '</span></div>' +
+          '</div>' +
+          '<div class="sem-actions">' +
+            '<button class="mini sem-toggle">' + (isOpen ? 'Hide weeks' : 'Open weeks') + '</button>' +
+            '<button class="mini sem-edit">Edit</button>' +
+            '<button class="mini sem-del">Delete</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="sem-body' + (isOpen ? '' : ' hidden') + '"></div>';
+      card.querySelector('.sem-title').textContent = course.title;
+      const metaParts = [];
+      if (course.code) metaParts.push(course.code);
+      if (course.instructor) metaParts.push(course.instructor);
+      card.querySelector('.sem-meta').textContent = metaParts.join(' · ') || 'No code / instructor';
+      const body = card.querySelector('.sem-body');
+      // General notes OUTSIDE weeks
+      const generalBox = document.createElement('div');
+      generalBox.className = 'sem-general';
+      const genEntries = generalEntriesForCourse(course.id);
+      generalBox.innerHTML = '<div class="general-head"><b>General notes</b><span class="badge cat">' + genEntries.length + '</span><button class="mini gen-add">＋ Add general note</button></div>' +
+        '<div class="general-desc">Extra material, summaries, or notes not tied to any week/day — outside the 14-week calendar.</div>';
+      generalBox.querySelector('.gen-add').addEventListener('click', () => openEntryModal(course.id, null, null, true));
+      const genList = document.createElement('div');
+      genList.className = 'general-list';
+      if (genEntries.length === 0) {
+        genList.innerHTML = '<div class="day-empty">No general notes yet.</div>';
+      } else {
+        for (const e of genEntries) {
+          const c = document.createElement('div');
+          c.className = 'entry-card general';
+          c.innerHTML = (e.title ? '<b>' + esc(e.title) + '</b>' : '') +
+            '<div class="entry-content">' + esc(e.content) + '</div>' +
+            '<div class="entry-actions"><button class="mini gen-edit">Edit</button><button class="mini gen-del">Delete</button></div>';
+          c.querySelector('.gen-edit').addEventListener('click', () => openEntryModal(course.id, null, null, true, e));
+          c.querySelector('.gen-del').addEventListener('click', async () => {
+            if (!confirm('Delete this general note?')) return;
+            await api.del('/semester/entries/' + e.id);
+            state.semesterEntries = state.semesterEntries.filter((x) => x.id !== e.id);
+            renderSemester();
+          });
+          genList.appendChild(c);
+        }
+      }
+      generalBox.appendChild(genList);
+      body.appendChild(generalBox);
+      const weeksBox = document.createElement('div');
+      weeksBox.className = 'sem-weeks';
+      body.appendChild(weeksBox);
+      buildWeeksPanel(weeksBox, course);
+      card.querySelector('.sem-toggle').addEventListener('click', () => {
+        if (openSemesterCourses.has(course.id)) openSemesterCourses.delete(course.id);
+        else openSemesterCourses.add(course.id);
+        renderSemester();
+      });
+      card.querySelector('.sem-edit').addEventListener('click', () => openCourseModal(course));
+      card.querySelector('.sem-del').addEventListener('click', async () => {
+        if (!confirm('Delete course "' + course.title + '" and all its entries?')) return;
+        await api.del('/semester/courses/' + course.id);
+        state.semesterCourses = state.semesterCourses.filter((c) => c.id !== course.id);
+        state.semesterEntries = state.semesterEntries.filter((e) => e.courseId !== course.id);
+        openSemesterCourses.delete(course.id);
+        renderSemester();
+      });
+      list.appendChild(card);
+    }
+  }
+
+  function buildWeeksPanel(container, course) {
+    const weeksGrid = document.createElement('div');
+    weeksGrid.className = 'weeks-grid';
+    for (let w = 1; w <= 14; w++) {
+      const cnt = countForWeek(course.id, w);
+      const key = course.id + ':' + w;
+      const isOpen = openSemesterWeeks.has(key);
+      const btn = document.createElement('button');
+      btn.className = 'week-pill' + (cnt>0 ? ' has' : '') + (isOpen ? ' open' : '');
+      btn.innerHTML = '<b>Week ' + w + '</b><span class="week-count">' + (cnt? cnt+' notes' : '0 notes') + '</span>';
+      btn.addEventListener('click', () => {
+        if (openSemesterWeeks.has(key)) openSemesterWeeks.delete(key);
+        else openSemesterWeeks.add(key);
+        renderSemester();
+      });
+      weeksGrid.appendChild(btn);
+    }
+    container.appendChild(weeksGrid);
+
+    // expanded week details - ONLY day-wise, no general inside week
+    for (let w = 1; w <= 14; w++) {
+      const key = course.id + ':' + w;
+      if (!openSemesterWeeks.has(key)) continue;
+      const weekDetail = document.createElement('div');
+      weekDetail.className = 'week-detail';
+      weekDetail.innerHTML =
+        '<div class="week-detail-head"><b>Week ' + w + '</b>' +
+        '<button class="mini week-add-day">＋ Day note</button></div>' +
+        '<div class="day-grid"></div>';
+      weekDetail.querySelector('.week-add-day').addEventListener('click', () => openEntryModal(course.id, w, 1, false));
+      const dayGrid = weekDetail.querySelector('.day-grid');
+      const dayNames = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+      for (let d = 1; d <= 7; d++) {
+        const dayEntries = entriesFor(course.id, w, d);
+        const dayCol = document.createElement('div');
+        dayCol.className = 'day-col' + (dayEntries.length ? ' has' : '');
+        let entriesHtml = '';
+        if (dayEntries.length === 0) entriesHtml = '<div class="day-empty">No notes</div>';
+        else {
+          entriesHtml = dayEntries.map((e) => {
+            const title = e.title ? '<b>' + esc(e.title) + '</b>' : '';
+            return '<div class="entry-card">' + title + '<div class="entry-content">' + esc(e.content) + '</div>' +
+              '<div class="entry-actions"><button class="mini entry-edit" data-id="' + e.id + '">Edit</button><button class="mini entry-del" data-id="' + e.id + '">Delete</button></div></div>';
+          }).join('');
+        }
+        dayCol.innerHTML = '<div class="day-col-head"><span>Day ' + d + ' · ' + dayNames[d-1] + '</span><button class="mini day-add">＋</button></div>' + entriesHtml;
+        dayCol.querySelector('.day-add').addEventListener('click', () => openEntryModal(course.id, w, d, false));
+        // attach edit/delete for entries in this day
+        dayCol.querySelectorAll('.entry-edit').forEach((btn) => {
+          const eid = btn.getAttribute('data-id');
+          btn.addEventListener('click', () => {
+            const entry = state.semesterEntries.find((x) => x.id === eid);
+            if (entry) openEntryModal(course.id, entry.week, entry.day, false, entry);
+          });
+        });
+        dayCol.querySelectorAll('.entry-del').forEach((btn) => {
+          const eid = btn.getAttribute('data-id');
+          btn.addEventListener('click', async () => {
+            if (!confirm('Delete this entry?')) return;
+            await api.del('/semester/entries/' + eid);
+            state.semesterEntries = state.semesterEntries.filter((x) => x.id !== eid);
+            renderSemester();
+          });
+        });
+        dayGrid.appendChild(dayCol);
+      }
+      container.appendChild(weekDetail);
+    }
+  }
+
+  function openCourseModal(course) {
+    editingCourseId = course ? course.id : null;
+    $id('#course-modal-title').textContent = course ? 'Edit course' : 'Add course';
+    $id('#c-title').value = course ? course.title : '';
+    $id('#c-code').value = course ? (course.code || '') : '';
+    $id('#c-instructor').value = course ? (course.instructor || '') : '';
+    $id('#course-submit').textContent = course ? 'Save course' : 'Add course';
+    setHidden($id('#modal-course'), false);
+    $id('#c-title').focus();
+  }
+  function openEntryModal(courseId, week, day, isGeneral, entry) {
+    editingEntryId = entry ? entry.id : null;
+    entryCourseId = courseId;
+    entryPresetWeek = week;
+    entryPresetDay = day;
+    const effectiveIsGeneral = isGeneral || (entry && entry.week == null) || (week == null);
+    $id('#entry-modal-title').textContent = entry ? 'Edit entry' : (effectiveIsGeneral ? 'Add general note (outside weeks)' : 'Add day note');
+    // populate week options
+    const weekSel = $id('#e-week');
+    weekSel.innerHTML = '<option value="">— No week (general course note, outside 14 weeks) —</option>';
+    for (let w=1; w<=14; w++) {
+      const opt = document.createElement('option');
+      opt.value = w; opt.textContent = 'Week ' + w;
+      if (w === (entry ? entry.week : week)) opt.selected = true;
+      weekSel.appendChild(opt);
+    }
+    if (effectiveIsGeneral && (entry ? entry.week == null : week == null)) weekSel.value = '';
+    const daySel = $id('#e-day');
+    daySel.innerHTML = '<option value="">— No day —</option>';
+    for (let d=1; d<=7; d++) {
+      const opt = document.createElement('option');
+      opt.value = d; opt.textContent = 'Day ' + d;
+      if (!effectiveIsGeneral && d === (entry ? entry.day : day)) opt.selected = true;
+      daySel.appendChild(opt);
+    }
+    if (effectiveIsGeneral) {
+      daySel.value = '';
+      $id('#e-general').checked = true;
+      daySel.disabled = true;
+      weekSel.disabled = true;
+    } else {
+      $id('#e-general').checked = false;
+      daySel.disabled = false;
+      weekSel.disabled = false;
+      if (day) daySel.value = day;
+    }
+    $id('#e-title').value = entry ? (entry.title || '') : '';
+    $id('#e-content').value = entry ? entry.content : '';
+    setHidden($id('#modal-entry'), false);
+    $id('#e-content').focus();
+  }
+
+  function setupSemesterModals() {
+    on('#open-course', 'click', () => openCourseModal(null));
+    on('#modal-course-close', 'click', () => setHidden($id('#modal-course'), true));
+    on('#modal-course-cancel', 'click', () => setHidden($id('#modal-course'), true));
+    on('#modal-course', 'click', (e) => { if (e.target === $id('#modal-course')) setHidden($id('#modal-course'), true); });
+    on('#course-form', 'submit', async (e) => {
+      e.preventDefault();
+      const body = { title: $id('#c-title').value.trim(), code: $id('#c-code').value.trim(), instructor: $id('#c-instructor').value.trim() };
+      if (!body.title) { toast('Course name is required', 'error'); return; }
+      if (editingCourseId) {
+        const res = await api.patch('/semester/courses/' + editingCourseId, body);
+        const idx = state.semesterCourses.findIndex((c)=>c.id===editingCourseId);
+        if (idx>=0) state.semesterCourses[idx]=res;
+        toast('Course updated', 'success', body.title);
+      } else {
+        const created = await api.post('/semester/courses', body);
+        state.semesterCourses.push(created);
+        openSemesterCourses.add(created.id);
+        toast('Course added', 'success', body.title);
+      }
+      setHidden($id('#modal-course'), true);
+      renderSemester();
+    });
+
+    on('#modal-entry-close', 'click', () => setHidden($id('#modal-entry'), true));
+    on('#modal-entry-cancel', 'click', () => setHidden($id('#modal-entry'), true));
+    on('#modal-entry', 'click', (e) => { if (e.target === $id('#modal-entry')) setHidden($id('#modal-entry'), true); });
+    on('#e-general', 'change', () => {
+      const checked = $id('#e-general').checked;
+      $id('#e-day').disabled = checked;
+      $id('#e-week').disabled = checked;
+      if (checked) { $id('#e-day').value = ''; $id('#e-week').value = ''; }
+    });
+    on('#entry-form', 'submit', async (e) => {
+      e.preventDefault();
+      const weekVal = $id('#e-week').value;
+      const week = weekVal === '' ? null : Number(weekVal);
+      const isGeneral = $id('#e-general').checked;
+      const dayVal = $id('#e-day').value;
+      const day = isGeneral ? null : (dayVal ? Number(dayVal) : null);
+      const title = $id('#e-title').value.trim();
+      const content = $id('#e-content').value.trim();
+      if (!isGeneral && !(week>=1 && week<=14)) { toast('Pick a week 1-14','error'); return; }
+      if (!content) { toast('Content is required','error'); return; }
+      const effectiveWeek = isGeneral ? null : week;
+      if (editingEntryId) {
+        const body = { week: effectiveWeek, day, title, content, type: isGeneral ? 'general' : (day ? 'daily' : 'general') };
+        const res = await api.patch('/semester/entries/' + editingEntryId, body);
+        const idx = state.semesterEntries.findIndex((x)=>x.id===editingEntryId);
+        if (idx>=0) state.semesterEntries[idx]=res;
+        toast('Entry updated','success');
+      } else {
+        const body = { week: effectiveWeek, day, title, content, type: isGeneral ? 'general' : (day ? 'daily' : 'general') };
+        const res = await api.post('/semester/courses/' + entryCourseId + '/entries', body);
+        state.semesterEntries.push(res);
+        openSemesterCourses.add(entryCourseId);
+        if (effectiveWeek != null) openSemesterWeeks.add(entryCourseId + ':' + effectiveWeek);
+        toast('Entry saved','success', isGeneral ? 'general note' : 'Week ' + effectiveWeek + (day ? ' Day ' + day : ''));
+      }
+      setHidden($id('#modal-entry'), true);
+      renderSemester();
+    });
+  }
+  setupSemesterModals();
+
   // ======================= STATS =======================
   function renderStats() {
     const minutes = state.lessons.reduce((s, l) => s + lessonMinutes(l), 0);
@@ -864,6 +1169,7 @@
     renderTodos();
     renderLessons();
     renderLinks();
+    renderSemester();
     renderStats();
     checkDue();
   }
@@ -883,12 +1189,15 @@
 
   async function init() {
     try {
-      const [todos, lessons, links] = await Promise.all([
+      const [todos, lessons, links, courses, entries] = await Promise.all([
         api.get('/todos'), api.get('/lessons'), api.get('/links'),
+        api.get('/semester/courses'), api.get('/semester/entries'),
       ]);
       if (Array.isArray(todos)) state.todos = todos;
       if (Array.isArray(lessons)) state.lessons = lessons;
       if (Array.isArray(links)) state.links = links;
+      if (Array.isArray(courses)) state.semesterCourses = courses;
+      if (Array.isArray(entries)) state.semesterEntries = entries;
     } catch (e) {
       toast('Could not reach the local server.', 'error');
     }

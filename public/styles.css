@@ -579,6 +579,65 @@ input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.4); }
   font-size: 14px;
 }
 
+/* ---------- semester ---------- */
+.semester-list { display:flex; flex-direction:column; gap:16px; }
+.semester-course {
+  padding:16px;
+  background: rgba(20,30,60,0.03);
+  border:1px solid var(--border);
+  border-radius:14px;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  transition: transform .15s ease, border-color .15s ease;
+}
+.semester-course:hover { transform: translateY(-1px); border-color: rgba(124,92,255,.4); }
+.sem-head { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:flex-start; }
+.sem-info { flex:1 1 240px; min-width:0; }
+.sem-title { font-weight:700; font-size:16px; overflow-wrap:break-word; }
+.sem-meta { font-size:12px; color:var(--muted); margin-top:2px; }
+.sem-progress { display:flex; align-items:center; gap:10px; margin-top:8px; font-size:12px; color:var(--muted); }
+.sem-progress .bar { flex:1; height:8px; max-width:220px; }
+.sem-progress .fill { background: linear-gradient(90deg, #0e7490, #7c5cff); }
+.sem-actions { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+.sem-body { display:flex; flex-direction:column; gap:14px; padding-top:8px; border-top:1px dashed var(--border); }
+.sem-general { padding:12px; background: rgba(124,92,255,.06); border:1px solid rgba(124,92,255,.2); border-radius:12px; display:flex; flex-direction:column; gap:10px; }
+.sem-general .general-head { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px; font-weight:700; }
+.sem-general .general-head b { font-size:13px; }
+.general-desc { font-size:11px; color:var(--muted); }
+.general-list { display:flex; flex-direction:column; gap:8px; }
+.sem-weeks { display:flex; flex-direction:column; gap:14px; }
+.weeks-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap:8px; }
+.week-pill {
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:2px; padding:10px 8px; border-radius:12px;
+  background: rgba(20,30,60,0.04);
+  border:1px solid var(--border);
+  cursor:pointer; font-size:13px; transition: all .15s ease;
+}
+.week-pill:hover { border-color: rgba(124,92,255,.6); background: rgba(124,92,255,.08); transform: translateY(-1px); }
+.week-pill.has { background: rgba(14,116,144,.08); border-color: rgba(14,116,144,.25); }
+.week-pill.open { background: var(--grad); color:#fff; border-color:transparent; box-shadow: 0 4px 12px rgba(124,92,255,.35); }
+.week-pill.open .week-count { color: rgba(255,255,255,.85); }
+.week-count { font-size:11px; color:var(--muted); }
+.week-detail { padding:14px; background: rgba(255,255,255,.7); border:1px solid var(--border); border-radius:12px; display:flex; flex-direction:column; gap:12px; }
+.week-detail-head { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+.day-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap:10px; }
+.day-col { padding:10px; border-radius:10px; background: rgba(20,30,60,0.03); border:1px solid var(--border); display:flex; flex-direction:column; gap:8px; }
+.day-col.has { border-color: rgba(21,128,61,.25); background: rgba(21,128,61,.06); }
+.day-col-head { display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:700; color:var(--text); }
+.day-col-head span { font-size:12px; }
+.day-empty { font-size:12px; color:var(--muted); text-align:center; padding:8px; }
+.entry-card { padding:8px 10px; border-radius:8px; background: #fff; border:1px solid var(--border); display:flex; flex-direction:column; gap:6px; }
+.entry-card.general { border-left:3px solid var(--violet); }
+.entry-card b { font-size:13px; }
+.entry-content { font-size:12px; color:var(--text); white-space:pre-wrap; overflow-wrap:break-word; line-height:1.4; }
+.entry-actions { display:flex; gap:6px; justify-content:flex-end; }
+.general-section { display:flex; flex-direction:column; gap:8px; padding-top:6px; border-top:1px dashed var(--border); }
+.general-head { display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:700; }
+#modal-entry .modal-box { width:min(560px, calc(100vw - 36px)); }
+#e-week, #e-day { width:100%; }
+
 /* ---------- responsive ---------- */
 @media (max-width: 720px) {
   main { padding: 0 12px; }

@@ -313,6 +313,133 @@ app.delete('/api/links/:id', (req, res) => {
   ok(res, { deleted: true });
 });
 
+// ============ SEMESTER / ENGINEERING COURSES ============
+app.get('/api/semester/courses', (req, res) => ok(res, store.get('semesterCourses')));
+app.post('/api/semester/courses', (req, res) => {
+  const { title, code, instructor, color } = req.body || {};
+  if (!title || typeof title !== 'string' || !title.trim()) return bad(res, 400, 'title is required');
+  const course = store.insert('semesterCourses', {
+    title: title.trim(),
+    code: (code || '').trim() || null,
+    instructor: (instructor || '').trim() || null,
+    color: color || null
+  });
+  ok(res, course);
+});
+app.patch('/api/semester/courses/:id', (req, res) => {
+  const { title, code, instructor, color } = req.body || {};
+  const changes = {};
+  if (title !== undefined) {
+    if (!title || !String(title).trim()) return bad(res, 400, 'title is required');
+    changes.title = String(title).trim();
+  }
+  if (code !== undefined) changes.code = String(code).trim() || null;
+  if (instructor !== undefined) changes.instructor = String(instructor).trim() || null;
+  if (color !== undefined) changes.color = color || null;
+  const updated = store.patch('semesterCourses', req.params.id, changes);
+  if (!updated) return bad(res, 404, 'course not found');
+  ok(res, updated);
+});
+app.delete('/api/semester/courses/:id', (req, res) => {
+  if (!store.remove('semesterCourses', req.params.id)) return bad(res, 404, 'course not found');
+  // cascade delete entries for this course
+  const entries = store.get('semesterEntries');
+  const remaining = entries.filter((e) => e.courseId !== req.params.id);
+  if (remaining.length !== entries.length) {
+    store.db.semesterEntries = remaining;
+    store.save();
+  }
+  ok(res, { deleted: true });
+});
+
+app.get('/api/semester/entries', (req, res) => {
+  const { courseId } = req.query || {};
+  let entries = store.get('semesterEntries');
+  if (courseId) entries = entries.filter((e) => e.courseId === courseId);
+  ok(res, entries);
+});
+app.get('/api/semester/courses/:id/entries', (req, res) => {
+  const course = store.get('semesterCourses').find((c) => c.id === req.params.id);
+  if (!course) return bad(res, 404, 'course not found');
+  const entries = store.get('semesterEntries').filter((e) => e.courseId === req.params.id);
+  ok(res, entries);
+});
+app.post('/api/semester/courses/:id/entries', (req, res) => {
+  const course = store.get('semesterCourses').find((c) => c.id === req.params.id);
+  if (!course) return bad(res, 404, 'course not found');
+  const { week, day, title, content, type } = req.body || {};
+  let w = null;
+  if (type === 'general' && (week === undefined || week === null || week === '')) {
+    w = null;
+  } else {
+    const wn = Number(week);
+    if (!Number.isInteger(wn) || wn < 1 || wn > 14) return bad(res, 400, 'week must be 1-14 (or omit for general note outside weeks)');
+    w = wn;
+  }
+  let d = null;
+  if (day !== undefined && day !== null && day !== '') {
+    const dn = Number(day);
+    if (!Number.isInteger(dn) || dn < 1 || dn > 7) return bad(res, 400, 'day must be 1-7 or empty for general note');
+    d = dn;
+  }
+  let entryType = type;
+  if (w === null) entryType = 'general';
+  else if (d === null) entryType = 'general';
+  else entryType = entryType === 'general' ? 'general' : 'daily';
+  if (type === 'general') { entryType = 'general'; if (w === null) d = null; }
+  if (w !== null && type === 'general' && d !== null) d = null;
+  if (!content || typeof content !== 'string' || !content.trim()) return bad(res, 400, 'content is required');
+  const entry = store.insert('semesterEntries', {
+    courseId: req.params.id,
+    week: w,
+    day: d,
+    title: (title || '').trim() || null,
+    content: content.trim(),
+    type: entryType
+  });
+  ok(res, entry);
+});
+app.patch('/api/semester/entries/:id', (req, res) => {
+  const entry = store.get('semesterEntries').find((e) => e.id === req.params.id);
+  if (!entry) return bad(res, 404, 'entry not found');
+  const changes = {};
+  if (req.body.week !== undefined) {
+    if (req.body.week === null || req.body.week === '') changes.week = null;
+    else {
+      const w = Number(req.body.week);
+      if (!Number.isInteger(w) || w < 1 || w > 14) return bad(res, 400, 'week must be 1-14 or null for general note');
+      changes.week = w;
+    }
+  }
+  if (req.body.day !== undefined) {
+    if (req.body.day === null || req.body.day === '') changes.day = null;
+    else {
+      const dn = Number(req.body.day);
+      if (!Number.isInteger(dn) || dn < 1 || dn > 7) return bad(res, 400, 'day must be 1-7');
+      changes.day = dn;
+    }
+  }
+  if (req.body.title !== undefined) changes.title = String(req.body.title).trim() || null;
+  if (req.body.content !== undefined) {
+    if (!String(req.body.content).trim()) return bad(res, 400, 'content is required');
+    changes.content = String(req.body.content).trim();
+  }
+  if (req.body.type !== undefined) {
+    if (req.body.type === 'general') { changes.type = 'general'; changes.day = null; }
+    else if (req.body.type === 'daily') changes.type = 'daily';
+  }
+  // auto-adjust type based on day/week if not explicitly set
+  if (changes.week === null) { changes.type = 'general'; changes.day = null; }
+  if (changes.day === null && changes.type !== 'daily') changes.type = 'general';
+  if (changes.day !== null && changes.day !== undefined && !changes.type && changes.week !== null) changes.type = 'daily';
+  const updated = store.patch('semesterEntries', req.params.id, changes);
+  ok(res, updated);
+});
+app.delete('/api/semester/entries/:id', (req, res) => {
+  if (!store.remove('semesterEntries', req.params.id)) return bad(res, 404, 'entry not found');
+  ok(res, { deleted: true });
+});
+
 app.listen(PORT, () => {
   console.log(`TodoTrack running at http://localhost:${PORT}`);
 });
