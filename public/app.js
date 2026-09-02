@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const state = { todos: [], lessons: [], links: [], semesterCourses: [], semesterEntries: [], notified: {}, catColors: {} };
+  const state = { todos: [], lessons: [], links: [], semesterCourses: [], semesterEntries: [], semesterConfig: null, semesterAttendance: [], notified: {}, catColors: {} };
 
   const api = {
     async req(method, p, body) {
@@ -118,6 +118,10 @@
       btn.classList.add('active');
       document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
       $id('#view-' + btn.dataset.view).classList.add('active');
+      // Show intro overlay every time semester tab is visited
+      if (btn.dataset.view === 'semester') {
+        showSemesterIntro();
+      }
     });
   });
 
@@ -753,10 +757,12 @@
     const weeks = new Set(state.semesterEntries.filter((e)=>e.week!=null && e.day!=null).map((e) => e.courseId + ':' + e.week));
     $id('#sem-courses').textContent = state.semesterCourses.length;
     $id('#sem-entries').textContent = totalEntries;
-    $id('#sem-weeks').textContent = weeks.size;
+    const attPct = getTotalAttendancePct();
+    $id('#sem-attendance').textContent = attPct + '%';
     $id('#sem-line').textContent = state.semesterCourses.length
       ? totalEntries + ' notes across ' + weeks.size + ' weeks — keep it up!'
       : '14 weeks — track what you learn every day.';
+    renderSemesterConfig();
   }
 
   function entriesFor(courseId, week, day) {
@@ -860,13 +866,15 @@
   function buildWeeksPanel(container, course) {
     const weeksGrid = document.createElement('div');
     weeksGrid.className = 'weeks-grid';
+    const cal = getCalendarInfo();
     for (let w = 1; w <= 14; w++) {
       const cnt = countForWeek(course.id, w);
       const key = course.id + ':' + w;
       const isOpen = openSemesterWeeks.has(key);
+      const isCurrentWeek = cal && cal.isSemesterActive && cal.currentWeek === w;
       const btn = document.createElement('button');
-      btn.className = 'week-pill' + (cnt>0 ? ' has' : '') + (isOpen ? ' open' : '');
-      btn.innerHTML = '<b>Week ' + w + '</b><span class="week-count">' + (cnt? cnt+' notes' : '0 notes') + '</span>';
+      btn.className = 'week-pill' + (cnt>0 ? ' has' : '') + (isOpen ? ' open' : '') + (isCurrentWeek ? ' current-week' : '');
+      btn.innerHTML = '<b>Week ' + w + '</b><span class="week-count">' + (cnt? cnt+' notes' : '0 notes') + (isCurrentWeek ? ' · <span style="color:var(--green)">NOW</span>' : '') + '</span>';
       btn.addEventListener('click', () => {
         if (openSemesterWeeks.has(key)) openSemesterWeeks.delete(key);
         else openSemesterWeeks.add(key);
@@ -876,7 +884,7 @@
     }
     container.appendChild(weeksGrid);
 
-    // expanded week details - ONLY day-wise, no general inside week
+    // expanded week details - with attendance and click handlers
     for (let w = 1; w <= 14; w++) {
       const key = course.id + ':' + w;
       if (!openSemesterWeeks.has(key)) continue;
@@ -891,8 +899,11 @@
       const dayNames = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
       for (let d = 1; d <= 7; d++) {
         const dayEntries = entriesFor(course.id, w, d);
+        const attendance = getAttendanceForDay(course.id, w, d);
+        const isAttended = attendance && attendance.attended;
+        const isToday = cal && cal.isSemesterActive && cal.currentWeek === w && cal.currentDay === d;
         const dayCol = document.createElement('div');
-        dayCol.className = 'day-col' + (dayEntries.length ? ' has' : '');
+        dayCol.className = 'day-col' + (dayEntries.length ? ' has' : '') + (isAttended ? ' attended' : '') + (isToday ? ' today-col' : '');
         let entriesHtml = '';
         if (dayEntries.length === 0) entriesHtml = '<div class="day-empty">No notes</div>';
         else {
@@ -902,8 +913,33 @@
               '<div class="entry-actions"><button class="mini entry-edit" data-id="' + e.id + '">Edit</button><button class="mini entry-del" data-id="' + e.id + '">Delete</button></div></div>';
           }).join('');
         }
-        dayCol.innerHTML = '<div class="day-col-head"><span>Day ' + d + ' · ' + dayNames[d-1] + '</span><button class="mini day-add">＋</button></div>' + entriesHtml;
+        let attBadge = '';
+        if (isAttended) attBadge = '<span class="day-att-badge">✓ Present</span>';
+        else if (isToday) attBadge = '<span class="day-att-badge" style="background:rgba(14,116,144,0.12);color:var(--cyan);">Today</span>';
+        dayCol.innerHTML = '<div class="day-col-head"><span>Day ' + d + ' · ' + dayNames[d-1] + '</span>' + attBadge + '<button class="mini day-add">＋</button></div>' + entriesHtml;
+
+        // Add button click
         dayCol.querySelector('.day-add').addEventListener('click', () => openEntryModal(course.id, w, d, false));
+
+        // Single click on day column = open Keep Notes modal
+        let clickTimer = null;
+        dayCol.addEventListener('click', (e) => {
+          if (e.target.closest('.day-add') || e.target.closest('.entry-edit') || e.target.closest('.entry-del') || e.target.closest('.entry-card')) return;
+          if (clickTimer) { clearTimeout(clickTimer); clickTimer = null; return; } // prevent double click from firing single
+          clickTimer = setTimeout(() => {
+            clickTimer = null;
+            openKeepNotesModal(course.id, w, d);
+          }, 250);
+        });
+
+        // Double click on day column = toggle attendance
+        dayCol.addEventListener('dblclick', (e) => {
+          if (e.target.closest('.day-add') || e.target.closest('.entry-edit') || e.target.closest('.entry-del')) return;
+          if (clickTimer) { clearTimeout(clickTimer); clickTimer = null; }
+          e.preventDefault();
+          toggleAttendance(course.id, w, d);
+        });
+
         // attach edit/delete for entries in this day
         dayCol.querySelectorAll('.entry-edit').forEach((btn) => {
           const eid = btn.getAttribute('data-id');
@@ -924,6 +960,27 @@
         dayGrid.appendChild(dayCol);
       }
       container.appendChild(weekDetail);
+    }
+  }
+
+  async function toggleAttendance(courseId, week, day) {
+    const existing = getAttendanceForDay(courseId, week, day);
+    const cal = getCalendarInfo();
+    const dateStr = cal ? todayStr() : todayStr();
+    try {
+      if (existing) {
+        const res = await api.patch('/semester/attendance/' + existing.id, { attended: !existing.attended });
+        const idx = state.semesterAttendance.findIndex(a => a.id === existing.id);
+        if (idx >= 0) state.semesterAttendance[idx] = res;
+        toast(res.attended ? 'Marked present ✓' : 'Attendance removed', res.attended ? 'success' : 'info');
+      } else {
+        const res = await api.post('/semester/attendance', { courseId, week, day, date: dateStr, attended: true });
+        state.semesterAttendance.push(res);
+        toast('Marked present ✓', 'success', 'Week ' + week + ', Day ' + day);
+      }
+      renderSemester();
+    } catch (err) {
+      toast('Failed: ' + err.message, 'error');
     }
   }
 
@@ -1043,6 +1100,265 @@
     });
   }
   setupSemesterModals();
+
+  // ====================== SEMESTER INTRO OVERLAY ======================
+  function showSemesterIntro() {
+    const intro = $id('#sem-intro');
+    if (intro) {
+      intro.classList.remove('hidden');
+    }
+  }
+
+  on('#sem-intro-dismiss', 'click', () => {
+    setHidden($id('#sem-intro'), true);
+  });
+
+  // ====================== SEMESTER CONFIG ======================
+  let editingVacationIdx = null;
+  let editingExamIdx = null;
+
+  function renderSemesterConfig() {
+    const cfg = state.semesterConfig;
+    const infoEl = $id('#sem-config-info');
+    if (!cfg || !cfg.startDate) {
+      infoEl.innerHTML = '<span class="config-hint">Set your semester start/end dates to auto-track which week & day you\'re in. <b>Currently: manual mode (14 static weeks)</b></span>';
+      return;
+    }
+    const start = new Date(cfg.startDate);
+    const end = new Date(cfg.endDate);
+    const today = new Date();
+    const totalWeeks = cfg.totalWeeks || 14;
+
+    // calculate current week
+    const msPerWeek = 7 * 24 * 60 * 60 * 1000;
+    const weeksSinceStart = Math.floor((today - start) / msPerWeek);
+    const currentWeek = clamp(weeksSinceStart + 1, 1, totalWeeks);
+
+    // calculate current day of week (1=Mon..7=Sun)
+    const dayOfWeek = today.getDay(); // 0=Sun
+    const currentDay = dayOfWeek === 0 ? 7 : dayOfWeek;
+
+    // check if today is a vacation or exam gap
+    const todayStr2 = todayStr();
+    const isVacation = (cfg.vacations || []).some(v => todayStr2 >= v.start && todayStr2 <= v.end);
+    const isExamGap = (cfg.examGaps || []).some(e => todayStr2 >= e.start && todayStr2 <= e.end);
+
+    let statusBadge = '';
+    if (isVacation) statusBadge = '<span class="cfg-current-badge" style="background:rgba(180,83,9,0.12);color:var(--amber);">🏖️ Vacation</span>';
+    else if (isExamGap) statusBadge = '<span class="cfg-current-badge" style="background:rgba(219,39,119,0.12);color:var(--pink);">📝 Exam Gap</span>';
+    else if (today >= start && today <= end) statusBadge = '<span class="cfg-current-badge">📅 Current: Week ' + currentWeek + ', Day ' + currentDay + '</span>';
+    else if (today > end) statusBadge = '<span class="cfg-current-badge" style="background:rgba(220,38,38,0.12);color:var(--red);">Semester ended</span>';
+    else statusBadge = '<span class="cfg-current-badge" style="background:rgba(14,116,144,0.12);color:var(--cyan);">Semester starts ' + cfg.startDate + '</span>';
+
+    let html = '<div class="sem-config-detail">' +
+      '<div class="cfg-item"><b>Start</b><span>' + cfg.startDate + '</span></div>' +
+      '<div class="cfg-item"><b>End</b><span>' + cfg.endDate + '</span></div>' +
+      '<div class="cfg-item"><b>Weeks</b><span>' + totalWeeks + '</span></div>' +
+      '</div>' + statusBadge;
+
+    if ((cfg.vacations || []).length > 0) {
+      html += '<div style="margin-top:8px;font-size:12px;color:var(--muted);">Vacations: ' +
+        cfg.vacations.map(v => v.label + ' (' + v.start + ' → ' + v.end + ')').join(', ') + '</div>';
+    }
+    if ((cfg.examGaps || []).length > 0) {
+      html += '<div style="margin-top:4px;font-size:12px;color:var(--muted);">Exam gaps: ' +
+        cfg.examGaps.map(e => e.label + ' (' + e.start + ' → ' + e.end + ')').join(', ') + '</div>';
+    }
+
+    infoEl.innerHTML = html;
+  }
+
+  function openSemConfigModal() {
+    const cfg = state.semesterConfig || {};
+    $id('#cfg-start').value = cfg.startDate || '';
+    $id('#cfg-end').value = cfg.endDate || '';
+    $id('#cfg-weeks').value = cfg.totalWeeks || 14;
+    // render vacations
+    renderCfgVacations(cfg.vacations || []);
+    renderCfgExamGaps(cfg.examGaps || []);
+    setHidden($id('#modal-sem-config'), false);
+  }
+
+  function renderCfgVacations(list) {
+    const container = $id('#cfg-vacations');
+    container.innerHTML = '';
+    list.forEach((v, i) => {
+      const row = document.createElement('div');
+      row.className = 'cfg-row';
+      row.innerHTML = '<input class="vac-label" placeholder="Label" value="' + esc(v.label || '') + '" />' +
+        '<input class="vac-start" type="date" value="' + (v.start || '') + '" />' +
+        '<input class="vac-end" type="date" value="' + (v.end || '') + '" />' +
+        '<button type="button" class="mini cfg-rm" data-idx="' + i + '">✕</button>';
+      row.querySelector('.cfg-rm').addEventListener('click', () => {
+        list.splice(i, 1);
+        renderCfgVacations(list);
+      });
+      container.appendChild(row);
+    });
+  }
+
+  function renderCfgExamGaps(list) {
+    const container = $id('#cfg-exam-gaps');
+    container.innerHTML = '';
+    list.forEach((e, i) => {
+      const row = document.createElement('div');
+      row.className = 'cfg-row';
+      row.innerHTML = '<input class="exam-label" placeholder="Label" value="' + esc(e.label || '') + '" />' +
+        '<input class="exam-start" type="date" value="' + (e.start || '') + '" />' +
+        '<input class="exam-end" type="date" value="' + (e.end || '') + '" />' +
+        '<button type="button" class="mini cfg-rm" data-idx="' + i + '">✕</button>';
+      row.querySelector('.cfg-rm').addEventListener('click', () => {
+        list.splice(i, 1);
+        renderCfgExamGaps(list);
+      });
+      container.appendChild(row);
+    });
+  }
+
+  on('#open-sem-config', 'click', () => openSemConfigModal());
+  on('#modal-sem-config-close', 'click', () => setHidden($id('#modal-sem-config'), true));
+  on('#modal-sem-config-cancel', 'click', () => setHidden($id('#modal-sem-config'), true));
+  on('#modal-sem-config', 'click', (e) => { if (e.target === $id('#modal-sem-config')) setHidden($id('#modal-sem-config'), true); });
+
+  on('#cfg-add-vacation', 'click', () => {
+    const cfg = state.semesterConfig || {};
+    const vacs = cfg.vacations || [];
+    vacs.push({ label: '', start: '', end: '' });
+    cfg.vacations = vacs;
+    renderCfgVacations(vacs);
+  });
+
+  on('#cfg-add-exam', 'click', () => {
+    const cfg = state.semesterConfig || {};
+    const exams = cfg.examGaps || [];
+    exams.push({ label: '', start: '', end: '' });
+    cfg.examGaps = exams;
+    renderCfgExamGaps(exams);
+  });
+
+  on('#sem-config-form', 'submit', async (e) => {
+    e.preventDefault();
+    const startDate = $id('#cfg-start').value;
+    const endDate = $id('#cfg-end').value;
+    const totalWeeks = Number($id('#cfg-weeks').value) || 14;
+    if (!startDate || !endDate) { toast('Start and end dates are required', 'error'); return; }
+    if (startDate > endDate) { toast('Start date must be before end date', 'error'); return; }
+
+    // collect vacations
+    const vacRows = $id('#cfg-vacations').querySelectorAll('.cfg-row');
+    const vacations = [];
+    vacRows.forEach(row => {
+      const label = row.querySelector('.vac-label').value.trim();
+      const start = row.querySelector('.vac-start').value;
+      const end = row.querySelector('.vac-end').value;
+      if (start && end) vacations.push({ label, start, end });
+    });
+
+    // collect exam gaps
+    const examRows = $id('#cfg-exam-gaps').querySelectorAll('.cfg-row');
+    const examGaps = [];
+    examRows.forEach(row => {
+      const label = row.querySelector('.exam-label').value.trim();
+      const start = row.querySelector('.exam-start').value;
+      const end = row.querySelector('.exam-end').value;
+      if (start && end) examGaps.push({ label, start, end });
+    });
+
+    const body = { startDate, endDate, totalWeeks, vacations, examGaps };
+    try {
+      const res = await api.patch('/semester/config', body);
+      state.semesterConfig = res;
+      setHidden($id('#modal-sem-config'), true);
+      toast('Semester schedule saved', 'success');
+      render();
+    } catch (err) {
+      toast('Failed to save: ' + err.message, 'error');
+    }
+  });
+
+  // ====================== CALENDAR HELPERS ======================
+  function getCalendarInfo() {
+    const cfg = state.semesterConfig;
+    if (!cfg || !cfg.startDate || !cfg.endDate) return null;
+    const start = new Date(cfg.startDate + 'T00:00:00');
+    const end = new Date(cfg.endDate + 'T23:59:59');
+    const today = new Date();
+    const totalWeeks = cfg.totalWeeks || 14;
+    const msPerWeek = 7 * 24 * 60 * 60 * 1000;
+    const weeksSinceStart = Math.floor((today - start) / msPerWeek);
+    const currentWeek = clamp(weeksSinceStart + 1, 1, totalWeeks);
+    const dayOfWeek = today.getDay();
+    const currentDay = dayOfWeek === 0 ? 7 : dayOfWeek;
+    const todayS = todayStr();
+    const isVacation = (cfg.vacations || []).some(v => todayS >= v.start && todayS <= v.end);
+    const isExamGap = (cfg.examGaps || []).some(e => todayS >= e.start && todayS <= e.end);
+    const isSemesterActive = today >= start && today <= end;
+    return { currentWeek, currentDay, isVacation, isExamGap, isSemesterActive, startDate: cfg.startDate, endDate: cfg.endDate };
+  }
+
+  function getAttendanceForDay(courseId, week, day) {
+    return state.semesterAttendance.find(a => a.courseId === courseId && a.week === week && a.day === day);
+  }
+
+  function getAttendanceCount(courseId) {
+    return state.semesterAttendance.filter(a => a.courseId === courseId && a.attended).length;
+  }
+
+  function getTotalAttendancePct() {
+    if (!state.semesterCourses.length) return 0;
+    const cal = getCalendarInfo();
+    if (!cal || !cal.isSemesterActive) return 0;
+    let totalPossible = 0;
+    let totalAttended = 0;
+    for (const course of state.semesterCourses) {
+      const attended = state.semesterAttendance.filter(a => a.courseId === course.id && a.attended).length;
+      totalAttended += attended;
+      totalPossible += cal.currentWeek * 5; // assume 5 class days per week
+    }
+    if (totalPossible === 0) return 0;
+    return Math.round((totalAttended / totalPossible) * 100);
+  }
+
+  // ====================== KEEP NOTES MODAL ======================
+  let keepNotesCourseId = null;
+  let keepNotesWeek = null;
+  let keepNotesDay = null;
+
+  function openKeepNotesModal(courseId, week, day) {
+    keepNotesCourseId = courseId;
+    keepNotesWeek = week;
+    keepNotesDay = day;
+    const course = state.semesterCourses.find(c => c.id === courseId);
+    $id('#modal-keep-notes').querySelector('h3').textContent =
+      'Keep Notes — ' + (course ? course.title : '') + ' (Week ' + week + ', Day ' + day + ')';
+    $id('#kn-title').value = '';
+    $id('#kn-content').value = '';
+    setHidden($id('#modal-keep-notes'), false);
+    $id('#kn-content').focus();
+  }
+
+  on('#modal-keep-notes-close', 'click', () => setHidden($id('#modal-keep-notes'), true));
+  on('#modal-keep-notes-cancel', 'click', () => setHidden($id('#modal-keep-notes'), true));
+  on('#modal-keep-notes', 'click', (e) => { if (e.target === $id('#modal-keep-notes')) setHidden($id('#modal-keep-notes'), true); });
+
+  on('#keep-notes-form', 'submit', async (e) => {
+    e.preventDefault();
+    const title = $id('#kn-title').value.trim();
+    const content = $id('#kn-content').value.trim();
+    if (!content) { toast('Content is required', 'error'); return; }
+    try {
+      const body = { week: keepNotesWeek, day: keepNotesDay, title, content, type: 'daily' };
+      const res = await api.post('/semester/courses/' + keepNotesCourseId + '/entries', body);
+      state.semesterEntries.push(res);
+      openSemesterCourses.add(keepNotesCourseId);
+      openSemesterWeeks.add(keepNotesCourseId + ':' + keepNotesWeek);
+      setHidden($id('#modal-keep-notes'), true);
+      toast('Note saved', 'success');
+      render();
+    } catch (err) {
+      toast('Failed to save: ' + err.message, 'error');
+    }
+  });
 
   // ======================= STATS =======================
   function renderStats() {
@@ -1189,15 +1505,18 @@
 
   async function init() {
     try {
-      const [todos, lessons, links, courses, entries] = await Promise.all([
+      const [todos, lessons, links, courses, entries, config, attendance] = await Promise.all([
         api.get('/todos'), api.get('/lessons'), api.get('/links'),
         api.get('/semester/courses'), api.get('/semester/entries'),
+        api.get('/semester/config'), api.get('/semester/attendance'),
       ]);
       if (Array.isArray(todos)) state.todos = todos;
       if (Array.isArray(lessons)) state.lessons = lessons;
       if (Array.isArray(links)) state.links = links;
       if (Array.isArray(courses)) state.semesterCourses = courses;
       if (Array.isArray(entries)) state.semesterEntries = entries;
+      if (config && typeof config === 'object') state.semesterConfig = config;
+      if (Array.isArray(attendance)) state.semesterAttendance = attendance;
     } catch (e) {
       toast('Could not reach the local server.', 'error');
     }

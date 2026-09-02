@@ -440,6 +440,83 @@ app.delete('/api/semester/entries/:id', (req, res) => {
   ok(res, { deleted: true });
 });
 
+// ============ SEMESTER CONFIG (Global schedule) ============
+app.get('/api/semester/config', (req, res) => ok(res, store.get('semesterConfig')));
+app.patch('/api/semester/config', (req, res) => {
+  const { startDate, endDate, totalWeeks, vacations, examGaps } = req.body || {};
+  const current = store.get('semesterConfig') || {};
+  const changes = {};
+  if (startDate !== undefined) changes.startDate = startDate || null;
+  if (endDate !== undefined) changes.endDate = endDate || null;
+  if (totalWeeks !== undefined) changes.totalWeeks = inBounds(totalWeeks, 1, 52, 14);
+  if (vacations !== undefined && Array.isArray(vacations)) changes.vacations = vacations;
+  if (examGaps !== undefined && Array.isArray(examGaps)) changes.examGaps = examGaps;
+  if (current && current.id) {
+    const updated = store.patch('semesterConfig', current.id, changes);
+    return ok(res, updated);
+  }
+  // first time setup — use insert but as a single object
+  const config = Object.assign({ id: 'singleton', startDate: null, endDate: null, totalWeeks: 14, vacations: [], examGaps: [] }, current, changes);
+  if (!store.get('semesterConfig') || !store.get('semesterConfig').id) {
+    store.db.semesterConfig = config;
+    store.save();
+  } else {
+    store.patch('semesterConfig', 'singleton', changes);
+  }
+  ok(res, store.get('semesterConfig'));
+});
+
+// ============ SEMESTER ATTENDANCE ============
+app.get('/api/semester/attendance', (req, res) => {
+  const { courseId, week } = req.query || {};
+  let entries = store.get('semesterAttendance');
+  if (courseId) entries = entries.filter((e) => e.courseId === courseId);
+  if (week !== undefined && week !== '') entries = entries.filter((e) => e.week === Number(week));
+  ok(res, entries);
+});
+app.post('/api/semester/attendance', (req, res) => {
+  const { courseId, week, day, date, attended, notes } = req.body || {};
+  if (!courseId) return bad(res, 400, 'courseId is required');
+  const wn = Number(week);
+  if (!Number.isInteger(wn) || wn < 1 || wn > 14) return bad(res, 400, 'week must be 1-14');
+  const dn = Number(day);
+  if (!Number.isInteger(dn) || dn < 1 || dn > 7) return bad(res, 400, 'day must be 1-7');
+  // check if attendance already exists for this course+week+day
+  const existing = store.get('semesterAttendance').find((a) => a.courseId === courseId && a.week === wn && a.day === dn);
+  if (existing) {
+    // toggle or update
+    const updated = store.patch('semesterAttendance', existing.id, {
+      attended: attended !== undefined ? !!attended : !existing.attended,
+      notes: notes !== undefined ? (notes || '').trim() : existing.notes,
+      date: date || existing.date
+    });
+    return ok(res, updated);
+  }
+  const entry = store.insert('semesterAttendance', {
+    courseId,
+    week: wn,
+    day: dn,
+    date: date || null,
+    attended: attended !== undefined ? !!attended : true,
+    notes: (notes || '').trim() || ''
+  });
+  ok(res, entry);
+});
+app.patch('/api/semester/attendance/:id', (req, res) => {
+  const entry = store.get('semesterAttendance').find((a) => a.id === req.params.id);
+  if (!entry) return bad(res, 404, 'attendance record not found');
+  const changes = {};
+  if (req.body.attended !== undefined) changes.attended = !!req.body.attended;
+  if (req.body.notes !== undefined) changes.notes = (req.body.notes || '').trim();
+  if (req.body.date !== undefined) changes.date = req.body.date;
+  const updated = store.patch('semesterAttendance', req.params.id, changes);
+  ok(res, updated);
+});
+app.delete('/api/semester/attendance/:id', (req, res) => {
+  if (!store.remove('semesterAttendance', req.params.id)) return bad(res, 404, 'attendance record not found');
+  ok(res, { deleted: true });
+});
+
 app.listen(PORT, () => {
   console.log(`TodoTrack running at http://localhost:${PORT}`);
 });

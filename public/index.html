@@ -75,7 +75,178 @@
         <div class="hero-stats">
           <div class="stat"><b id="sem-courses">0</b><span>courses</span></div>
           <div class="stat"><b id="sem-entries">0</b><span>entries</span></div>
-          <div class="stat"><b id="sem-weeks">0</b><span>weeks logged</span></div>
+          <div class="stat"><b id="sem-attendance">0%</b><span>attendance</span></div>
+        </div>
+      </div>
+
+      <div class="panel glass" id="sem-config-panel">
+        <div class="panel-head">
+          <h2>Semester Schedule</h2>
+          <button class="ghost" id="open-sem-config">⚙ Configure dates</button>
+        </div>
+        <div id="sem-config-info" class="sem-config-info">
+          <span class="config-hint">Set your semester start/end dates to auto-track which week & day you're in.</span>
+        </div>
+      </div>
+
+      <div class="panel glass">
+        <div class="panel-head">
+          <h2>Class Routine For E3 (Section B)</h2>
+        </div>
+        <div class="routine-wrap">
+          <table class="routine-table">
+            <thead>
+              <tr>
+                <th>Day</th>
+                <th></th>
+                <th>Time</th>
+                <th>Course</th>
+                <th>Instructor</th>
+                <th>Location</th>
+                <th>Type</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Saturday -->
+              <tr>
+                <td rowspan="3" class="day-cell">Saturday</td>
+                <td></td>
+                <td>9:45 Am - 11:00 Am</td>
+                <td>CAMLA/ MAT 2209</td>
+                <td>TN</td>
+                <td>808</td>
+                <td>Theory</td>
+              </tr>
+              <tr>
+                <td></td>
+                <td>11:00 Am - 1:30 Pm</td>
+                <td>EFW/ EEE 2411</td>
+                <td>SMD</td>
+                <td>805</td>
+                <td>Theory</td>
+              </tr>
+              <tr>
+                <td></td>
+                <td>11:00 Am - 1:30 Pm</td>
+                <td>Emach I/ EEE 2311</td>
+                <td>SA</td>
+                <td>804</td>
+                <td>Theory</td>
+              </tr>
+              <!-- Sunday -->
+              <tr class="row-lab-c">
+                <td rowspan="3" class="day-cell">Sunday</td>
+                <td class="lab-c-label">Lab C</td>
+                <td>9:20 Am - 11:00 Am</td>
+                <td>Emach I L/ EEE 2312</td>
+                <td>SA</td>
+                <td>MPL (503)</td>
+                <td>Lab C</td>
+              </tr>
+              <tr>
+                <td></td>
+                <td>11:00 Am - 12:15 Pm</td>
+                <td>Elec II/ EEE 2213</td>
+                <td>SD</td>
+                <td>806</td>
+                <td>Theory</td>
+              </tr>
+              <tr>
+                <td></td>
+                <td>12:15 Pm - 1:30 Pm</td>
+                <td>DESF/ MAT 2301</td>
+                <td>TN</td>
+                <td>808</td>
+                <td>Theory</td>
+              </tr>
+              <!-- Monday -->
+              <tr>
+                <td rowspan="4" class="day-cell">Monday</td>
+                <td></td>
+                <td>9:45 Am - 11:00 Am</td>
+                <td>DESF/ MAT 2301</td>
+                <td>TN</td>
+                <td>805</td>
+                <td>Theory</td>
+              </tr>
+              <tr>
+                <td></td>
+                <td>11:00 Am - 12:15 Pm</td>
+                <td>CAMLA/ MAT 2209</td>
+                <td>TN</td>
+                <td>806</td>
+                <td>Theory</td>
+              </tr>
+              <tr class="row-lab-d">
+                <td class="lab-d-label">Lab D</td>
+                <td>12:15 Pm - 1:55 Pm</td>
+                <td>Emach I L/ EEE 2312</td>
+                <td>SA</td>
+                <td>MPL (503)</td>
+                <td>Lab D</td>
+              </tr>
+              <tr class="row-lab-c">
+                <td class="lab-c-label">Lab C</td>
+                <td>1:30 Pm - 4:00 Pm</td>
+                <td>Elec L/ EEE 2214</td>
+                <td>SD</td>
+                <td>CEL 1 (501)</td>
+                <td>Lab C</td>
+              </tr>
+              <!-- Tuesday -->
+              <tr>
+                <td rowspan="3" class="day-cell">Tuesday</td>
+                <td></td>
+                <td>10:35 Am - 11:50 Am</td>
+                <td>Elec II/ EEE 2213</td>
+                <td>SD</td>
+                <td>806</td>
+                <td>Theory</td>
+              </tr>
+              <tr>
+                <td></td>
+                <td>12:15 Pm - 1:30 Pm</td>
+                <td>EFW/ EEE 2411</td>
+                <td>SMD</td>
+                <td>808</td>
+                <td>Theory</td>
+              </tr>
+              <tr class="row-lab-d">
+                <td class="lab-d-label">Lab D</td>
+                <td>1:30 Pm - 4:00 Pm</td>
+                <td>Elec L/ EEE 2214</td>
+                <td>SD</td>
+                <td>CEL 1 (501)</td>
+                <td>Lab D</td>
+              </tr>
+              <!-- Wednesday -->
+              <tr>
+                <td rowspan="3" class="day-cell">Wednesday</td>
+                <td></td>
+                <td>9:45 Am - 11:00 Am</td>
+                <td>Emach I/ EEE 2311</td>
+                <td>SA</td>
+                <td>805</td>
+                <td>Theory</td>
+              </tr>
+              <tr class="row-lab">
+                <td class="lab-label">Lab</td>
+                <td>11:00 Am - 1:30 Pm</td>
+                <td>ComE/ ENG 1102</td>
+                <td>MMR</td>
+                <td>808</td>
+                <td>Lab</td>
+              </tr>
+              <tr class="row-lab">
+                <td class="lab-label">Lab</td>
+                <td>2:45 Pm - 4:00 Pm</td>
+                <td>CED/ CE 2102</td>
+                <td>MHM</td>
+                <td>PSL (605)</td>
+                <td>Lab</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -88,6 +259,35 @@
         <div id="semester-empty" class="empty hidden">No courses yet — add your first subject for this semester. e.g. Digital Electronics, Thermodynamics…</div>
       </div>
     </section>
+
+    <!-- ============ SEMESTER INTRO OVERLAY ============ -->
+    <div id="sem-intro" class="sem-intro hidden">
+      <div class="sem-intro-box glass">
+        <div class="sem-intro-content">
+          <h2>Welcome to Your Semester</h2>
+          <p>Track attendance, take notes, and stay on top of every week.</p>
+          <div class="sem-intro-steps">
+            <div class="sem-intro-step">
+              <span class="step-icon">📅</span>
+              <div><b>1. Configure Dates</b><span>Set when your semester starts & ends</span></div>
+            </div>
+            <div class="sem-intro-step">
+              <span class="step-icon">📚</span>
+              <div><b>2. Add Courses</b><span>Add your subjects for this semester</span></div>
+            </div>
+            <div class="sem-intro-step">
+              <span class="step-icon">✅</span>
+              <div><b>3. Mark Attendance</b><span>Double-click a day to mark present</span></div>
+            </div>
+            <div class="sem-intro-step">
+              <span class="step-icon">📝</span>
+              <div><b>4. Keep Notes</b><span>Single-click to write what you learned</span></div>
+            </div>
+          </div>
+          <button class="primary sem-intro-start" id="sem-intro-dismiss">Get Started</button>
+        </div>
+      </div>
+    </div>
 
     <!-- ============ STATS ============ -->
     <section id="view-stats" class="view">
@@ -219,6 +419,47 @@
         <div class="modal-foot">
           <button type="button" class="ghost" id="modal-entry-cancel">Cancel</button>
           <button type="submit" class="primary" id="entry-submit">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-sem-config" class="modal hidden">
+    <div class="modal-box glass">
+      <div class="modal-head"><h3>Semester Schedule</h3><button class="mini" id="modal-sem-config-close">✕</button></div>
+      <form id="sem-config-form">
+        <div style="display:flex;gap:10px">
+          <label style="flex:1">Start Date <input id="cfg-start" type="date" required /></label>
+          <label style="flex:1">End Date <input id="cfg-end" type="date" required /></label>
+        </div>
+        <label>Total Weeks <input id="cfg-weeks" type="number" min="1" max="52" value="14" /></label>
+        <div class="cfg-section">
+          <b>Vacations / Breaks</b>
+          <div id="cfg-vacations" class="cfg-list"></div>
+          <button type="button" class="mini" id="cfg-add-vacation">＋ Add vacation</button>
+        </div>
+        <div class="cfg-section">
+          <b>Exam Gaps</b>
+          <div id="cfg-exam-gaps" class="cfg-list"></div>
+          <button type="button" class="mini" id="cfg-add-exam">＋ Add exam gap</button>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="ghost" id="modal-sem-config-cancel">Cancel</button>
+          <button type="submit" class="primary">Save schedule</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-keep-notes" class="modal hidden">
+    <div class="modal-box glass">
+      <div class="modal-head"><h3>Keep Notes — What did you learn?</h3><button class="mini" id="modal-keep-notes-close">✕</button></div>
+      <form id="keep-notes-form">
+        <label>Title <input id="kn-title" placeholder="e.g. Introduction to EMF" /></label>
+        <label>What did you learn today? <textarea id="kn-content" rows="5" required placeholder="Write what you learned in this class..."></textarea></label>
+        <div class="modal-foot">
+          <button type="button" class="ghost" id="modal-keep-notes-cancel">Cancel</button>
+          <button type="submit" class="primary">Save note</button>
         </div>
       </form>
     </div>

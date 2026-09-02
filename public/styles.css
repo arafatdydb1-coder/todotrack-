@@ -619,6 +619,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.4); }
 .week-pill.has { background: rgba(14,116,144,.08); border-color: rgba(14,116,144,.25); }
 .week-pill.open { background: var(--grad); color:#fff; border-color:transparent; box-shadow: 0 4px 12px rgba(124,92,255,.35); }
 .week-pill.open .week-count { color: rgba(255,255,255,.85); }
+.week-pill.current-week { border-color: var(--green); box-shadow: 0 0 0 2px rgba(21, 128, 61, 0.2); }
 .week-count { font-size:11px; color:var(--muted); }
 .week-detail { padding:14px; background: rgba(255,255,255,.7); border:1px solid var(--border); border-radius:12px; display:flex; flex-direction:column; gap:12px; }
 .week-detail-head { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
@@ -637,6 +638,226 @@ input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.4); }
 .general-head { display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:700; }
 #modal-entry .modal-box { width:min(560px, calc(100vw - 36px)); }
 #e-week, #e-day { width:100%; }
+
+/* ---------- semester intro overlay ---------- */
+.sem-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  display: grid;
+  place-items: center;
+  background: rgba(20, 28, 60, 0.55);
+  backdrop-filter: blur(8px);
+  animation: fadeIn .3s ease;
+}
+.sem-intro-box {
+  width: min(520px, calc(100vw - 36px));
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 0;
+  background: var(--card-solid);
+  border-radius: var(--r);
+  box-shadow: 0 20px 60px rgba(30, 40, 90, 0.25);
+  animation: slideUp .4s ease;
+}
+.sem-intro-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 28px 24px;
+  text-align: center;
+}
+.sem-intro-content h2 { margin: 0; font-size: 22px; }
+.sem-intro-content > p { margin: 0; color: var(--muted); font-size: 14px; }
+.sem-intro-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+}
+.sem-intro-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(20, 30, 60, 0.04);
+  border: 1px solid var(--border);
+}
+.step-icon { font-size: 22px; flex-shrink: 0; }
+.sem-intro-step div { display: flex; flex-direction: column; gap: 2px; }
+.sem-intro-step b { font-size: 13px; }
+.sem-intro-step span { font-size: 12px; color: var(--muted); }
+.sem-intro-start {
+  margin-top: 8px;
+  padding: 12px 32px;
+  font-size: 15px;
+  border-radius: 12px;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+/* ---------- semester config panel ---------- */
+.sem-config-info {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.sem-config-info .config-hint { color: var(--muted); }
+.sem-config-detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 13px;
+}
+.sem-config-detail .cfg-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 14px;
+  background: rgba(20, 30, 60, 0.04);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.sem-config-detail .cfg-item b { font-size: 12px; color: var(--text); }
+.sem-config-detail .cfg-item span { font-size: 12px; color: var(--cyan); font-weight: 700; }
+.cfg-current-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(21, 128, 61, 0.12);
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 6px;
+}
+
+/* ---------- config modal internals ---------- */
+.cfg-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cfg-section b { font-size: 13px; color: var(--text); }
+.cfg-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cfg-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.cfg-row input { flex: 1; font-size: 12px; padding: 6px 8px; }
+.cfg-row .mini { flex-shrink: 0; }
+.cfg-row .mini.cfg-rm { color: var(--red); }
+#modal-sem-config .modal-box { width: min(520px, calc(100vw - 36px)); }
+
+/* ---------- attendance indicators ---------- */
+.day-col.attended {
+  border-color: rgba(21, 128, 61, 0.5) !important;
+  background: rgba(21, 128, 61, 0.1) !important;
+  position: relative;
+}
+.day-col.attended::after {
+  content: "✓";
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--green);
+  background: rgba(21, 128, 61, 0.15);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.day-col.today-col {
+  box-shadow: inset 0 0 0 2px var(--violet);
+}
+.day-col-head .day-att-badge {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(21, 128, 61, 0.15);
+  color: var(--green);
+  font-weight: 700;
+}
+.att-tooltip {
+  position: absolute;
+  bottom: -30px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--text);
+  color: #fff;
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .2s;
+}
+.day-col:hover .att-tooltip { opacity: 1; }
+
+/* ---------- keep notes modal ---------- */
+#modal-keep-notes .modal-box { width: min(520px, calc(100vw - 36px)); }
+
+/* ---------- weekly routine table ---------- */
+.routine-wrap { overflow-x: auto; }
+.routine-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  border: 1px solid var(--border);
+}
+.routine-table th {
+  text-align: center;
+  padding: 10px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  background: rgba(20, 30, 60, 0.06);
+}
+.routine-table td {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  vertical-align: middle;
+  text-align: center;
+  font-size: 12px;
+}
+.routine-table .day-cell {
+  font-weight: 700;
+  color: var(--text);
+  background: rgba(20, 30, 60, 0.04);
+  text-align: center;
+  vertical-align: middle;
+}
+/* Lab C rows - green */
+.row-lab-c td { background: rgba(34, 197, 94, 0.15); }
+.row-lab-c .lab-c-label { background: #22c55e; color: #fff; font-weight: 700; font-size: 11px; }
+/* Lab D rows - blue */
+.row-lab-d td { background: rgba(59, 130, 246, 0.15); }
+.row-lab-d .lab-d-label { background: #3b82f6; color: #fff; font-weight: 700; font-size: 11px; }
+/* Lab rows - salmon/pink */
+.row-lab td { background: rgba(251, 146, 60, 0.18); }
+.row-lab .lab-label { background: #fb923c; color: #fff; font-weight: 700; font-size: 11px; }
+@media (max-width: 600px) {
+  .routine-table td, .routine-table th { padding: 6px 6px; font-size: 11px; }
+  .routine-table td:nth-child(4),
+  .routine-table td:nth-child(5),
+  .routine-table td:nth-child(6),
+  .routine-table th:nth-child(4),
+  .routine-table th:nth-child(5),
+  .routine-table th:nth-child(6) { display: none; }
+}
 
 /* ---------- responsive ---------- */
 @media (max-width: 720px) {
@@ -665,6 +886,8 @@ input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.4); }
   .cat-row { flex-wrap: wrap; }
   .cat-name { width: 100%; }
   .cat-count { width: auto; margin-left: auto; }
+  .sem-intro-box { max-height: 85vh; }
+  .sem-config-detail { flex-direction: column; }
 }
 
 @media (max-width: 420px) {

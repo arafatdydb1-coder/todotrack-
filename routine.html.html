@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Class Routine For E3 (Section B)</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #ffffff;
+        }
+
+        .table-container {
+            width: 100%;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        th, td {
+            border: 2px solid #000;
+            padding: 6px 8px;
+            font-weight: bold;
+        }
+
+        /* Top Header */
+        .header-main {
+            background-color: #cce0ff;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .header-sub {
+            background-color: #fce4d6;
+        }
+
+        .divider-row td {
+            background-color: #e2efda;
+            font-style: italic;
+            padding: 4px;
+        }
+
+        /* Colors based on image */
+        .bg-gray { background-color: #e7e6e6; }
+        .bg-peach { background-color: #fce4d6; }
+        .bg-green { background-color: #a9d08e; }
+        .bg-blue { background-color: #00b0f0; }
+        .bg-orange { background-color: #f4b084; }
+
+        /* Course List Table */
+        .course-table {
+            width: 80%;
+            margin: 25px auto 10px auto;
+        }
+
+        .course-table th {
+            background-color: #8ea9db;
+            color: #000;
+        }
+
+        .course-table td {
+            font-weight: normal;
+        }
+
+        .footer-text {
+            width: 80%;
+            margin: 0 auto;
+            text-align: left;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="table-container">
+    <!-- Main Schedule Table -->
+    <table>
+        <thead>
+            <tr class="header-main">
+                <th colspan="7">Class Routine For E3 (Section B)</th>
+            </tr>
+            <tr class="header-sub">
+                <th colspan="2">Day</th>
+                <th>Time</th>
+                <th>Course</th>
+                <th>Instructor</th>
+                <th>Location</th>
+                <th>Type</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- Saturday -->
+            <tr>
+                <td rowspan="3" colspan="2" class="bg-gray">Saturday</td>
+                <td class="bg-gray">9:45 Am - 11:00 Am</td>
+                <td class="bg-gray">CAMLA/ MAT 2209</td>
+                <td class="bg-gray">TN</td>
+                <td class="bg-gray">808</td>
+                <td class="bg-gray">Theory</td>
+            </tr>
+            <tr>
+                <td class="bg-gray">11:00 Am - 1:30 Pm</td>
+                <td class="bg-gray">EFW/ EEE 2411</td>
+                <td class="bg-gray">SMD</td>
+                <td class="bg-gray">805</td>
+                <td class="bg-gray">Theory</td>
+            </tr>
+            <tr>
+                <td class="bg-gray">11:00 Am - 1:30 Pm</td>
+                <td class="bg-gray">Emach I/ EEE 2311</td>
+                <td class="bg-gray">SA</td>
+                <td class="bg-gray">804</td>
+                <td class="bg-gray">Theory</td>
+            </tr>
+
+            <!-- Sunday -->
+            <tr>
+                <td rowspan="3" class="bg-peach">Sunday</td>
+                <td class="bg-green">Lab C</td>
+                <td class="bg-green">9:20 Am - 11:00 Am</td>
+                <td class="bg-green">Emach I L/ EEE 2312</td>
+                <td class="bg-green">SA</td>
+                <td class="bg-green">MPL (503)</td>
+                <td class="bg-green">Lab C</td>
+            </tr>
+            <tr>
+                <td class="bg-peach"></td>
+                <td class="bg-peach">11:00 Am - 12:15 Pm</td>
+                <td class="bg-peach">Elec II/ EEE 2213</td>
+                <td class="bg-peach">SD</td>
+                <td class="bg-peach">806</td>
+                <td class="bg-peach">Theory</td>
+            </tr>
+            <tr>
+                <td class="bg-peach"></td>
+                <td class="bg-peach">12:15 Pm - 1:30 Pm</td>
+                <td class="bg-peach">DESF/ MAT 2301</td>
+                <td class="bg-peach">TN</td>
+                <td class="bg-peach">808</td>
+                <td class="bg-peach">Theory</td>
+            </tr>
+
+            <!-- Divider Row -->
+            <tr class="divider-row">
+                <td colspan="7">Amit Chowdhury</td>
+            </tr>
+
+            <!-- Monday -->
+            <tr>
+                <td rowspan="4" class="bg-green">Monday</td>
+                <td class="bg-green"></td>
+                <td class="bg-green">9:45 Am - 11:00 Am</td>
+                <td class="bg-green">DESF/ MAT 2301</td>
+                <td class="bg-green">TN</td>
+                <td class="bg-green">805</td>
+                <td class="bg-green">Theory</td>
+            </tr>
+            <tr>
+                <td class="bg-green"></td>
+                <td class="bg-green">11:00 Am - 12:15 Pm</td>
+                <td class="bg-green">CAMLA/ MAT 2209</td>
+                <td class="bg-green">TN</td>
+                <td class="bg-green">806</td>
+                <td class="bg-green">Theory</td>
+            </tr>
+            <tr>
+                <td class="bg-blue">Lab D</td>
+                <td class="bg-blue">12:15 Pm - 1:55 Pm</td>
+                <td class="bg-blue">Emach I L/ EEE 2312</td>
+                <td class="bg-blue">SA</td>
+                <td class="bg-blue">MPL (503)</td>
+                <td class="bg-blue">Lab D</td>
+            </tr>
+            <tr>
+                <td class="bg-green">Lab C</td>
+                <td class="bg-green">1:30 Pm – 4:00 Pm</td>
+                <td class="bg-green">Elec L/ EEE 2214</td>
+                <td class="bg-green">SD</td>
+                <td class="bg-green">CEL 1 (501)</td>
+                <td class="bg-green">Lab C</td>
+            </tr>
+
+            <!-- Tuesday -->
+            <tr>
+                <td rowspan="3" class="bg-gray">Tuesday</td>
+                <td class="bg-gray"></td>
+                <td class="bg-gray">10:35 Am – 11:50 Am</td>
+                <td class="bg-gray">Elec II/ EEE 2213</td>
+                <td class="bg-gray">SD</td>
+                <td class="bg-gray">806</td>
+                <td class="bg-gray">Theory</td>
+            </tr>
+            <tr>
+                <td class="bg-gray"></td>
+                <td class="bg-gray">12:15 Pm - 1:30 Pm</td>
+                <td class="bg-gray">EFW/ EEE 2411</td>
+                <td class="bg-gray">SMD</td>
+                <td class="bg-gray">808</td>
+                <td class="bg-gray">Theory</td>
+            </tr>
+            <tr>
+                <td class="bg-blue">Lab D</td>
+                <td class="bg-blue">1:30 Pm - 4:00 Pm</td>
+                <td class="bg-blue">Elec L/ EEE 2214</td>
+                <td class="bg-blue">SD</td>
+                <td class="bg-blue">CEL 1 (501)</td>
+                <td class="bg-blue">Lab D</td>
+            </tr>
+
+            <!-- Wednesday -->
+            <tr>
+                <td rowspan="3" class="bg-blue">Wednesday</td>
+                <td class="bg-blue"></td>
+                <td class="bg-blue">9:45 Am - 11:00 Am</td>
+                <td class="bg-blue">Emach I/ EEE 2311</td>
+                <td class="bg-blue">SA</td>
+                <td class="bg-blue">805</td>
+                <td class="bg-blue">Theory</td>
+            </tr>
+            <tr>
+                <td class="bg-orange">Lab</td>
+                <td class="bg-orange">11:00 Am - 1:30 Pm</td>
+                <td class="bg-orange">ComE/ ENG 1102</td>
+                <td class="bg-orange">MMR</td>
+                <td class="bg-orange">808</td>
+                <td class="bg-orange">Lab</td>
+            </tr>
+            <tr>
+                <td class="bg-orange">Lab</td>
+                <td class="bg-orange">2:45 Pm - 4:00 Pm</td>
+                <td class="bg-orange">CED/ CE 2102</td>
+                <td class="bg-orange">MHM</td>
+                <td class="bg-orange">PSL (605)</td>
+                <td class="bg-orange">Lab</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- Course Details Table -->
+    <table class="course-table">
+        <thead>
+            <tr>
+                <th>Course No.</th>
+                <th>Course Title</th>
+                <th>Credit</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>CE 2102</td>
+                <td>Civil Engineering Drawing</td>
+                <td>0.75</td>
+            </tr>
+            <tr>
+                <td>EEE 2213</td>
+                <td>Electronics II</td>
+                <td>3</td>
+            </tr>
+            <tr>
+                <td>EEE 2214</td>
+                <td>Electronics Laboratory</td>
+                <td>1.5</td>
+            </tr>
+            <tr>
+                <td>EEE 2311</td>
+                <td>Electrical Machines I</td>
+                <td>3</td>
+            </tr>
+            <tr>
+                <td>EEE 2312</td>
+                <td>Electrical Machines Laboratory</td>
+                <td>1</td>
+            </tr>
+            <tr>
+                <td>EEE 2411</td>
+                <td>Electromagnetic Field and Waves</td>
+                <td>3</td>
+            </tr>
+            <tr>
+                <td>ENG 1102</td>
+                <td>Communicative English</td>
+                <td>1.5</td>
+            </tr>
+            <tr>
+                <td>MAT 2209</td>
+                <td>Complex Analysis, Matrices and Linear Algebra</td>
+                <td>3</td>
+            </tr>
+            <tr>
+                <td>MAT 2301</td>
+                <td>Differential Equation and Special Function</td>
+                <td>3</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- Footer -->
+    <div class="footer-text">
+        <p>Prepared by: <strong><em>Amit Chowdhury</em></strong></p>
+    </div>
+</div>
+
+</body>
+</html>

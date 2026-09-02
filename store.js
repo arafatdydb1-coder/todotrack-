@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const DATA_DIR = path.join(__dirname, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'db.json');
 
-const DEFAULT_DB = { todos: [], lessons: [], links: [], semesterCourses: [], semesterEntries: [] };
+const DEFAULT_DB = { todos: [], lessons: [], links: [], semesterCourses: [], semesterEntries: [], semesterConfig: null, semesterAttendance: [] };
 
 function uid() {
   return crypto.randomUUID();
@@ -29,13 +29,15 @@ function load() {
         lessons: Array.isArray(data.lessons) ? data.lessons : [],
         links: Array.isArray(data.links) ? data.links : [],
         semesterCourses: Array.isArray(data.semesterCourses) ? data.semesterCourses : [],
-        semesterEntries: Array.isArray(data.semesterEntries) ? data.semesterEntries : []
+        semesterEntries: Array.isArray(data.semesterEntries) ? data.semesterEntries : [],
+        semesterConfig: data.semesterConfig || null,
+        semesterAttendance: Array.isArray(data.semesterAttendance) ? data.semesterAttendance : []
       };
     }
   } catch (err) {
     console.error('Could not read data file, starting fresh:', err.message);
   }
-  return { todos: [], lessons: [], links: [], semesterCourses: [], semesterEntries: [] };
+  return { todos: [], lessons: [], links: [], semesterCourses: [], semesterEntries: [], semesterConfig: null, semesterAttendance: [] };
 }
 
 class Store {
@@ -44,6 +46,7 @@ class Store {
     this.db = load();
     if (!Array.isArray(this.db.semesterCourses)) this.db.semesterCourses = [];
     if (!Array.isArray(this.db.semesterEntries)) this.db.semesterEntries = [];
+    if (!Array.isArray(this.db.semesterAttendance)) this.db.semesterAttendance = [];
     this.save();
   }
 
